@@ -1,0 +1,18 @@
+# Your own settings, builds and signing keys: never published
+launcher.json
+rules.json
+dist/
+android/local.properties
+android/keystore.properties
+*.jks
+*.keystore
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+# Test output
+test/site/
+test/site-phone/
+test/shots/
+__pycache__/
+*.log

@@ -1,0 +1,8 @@
+{
+  "_about": "Your own build's settings: copy to launcher.json (never published) and run build.ps1 without -Public. The launcher keeps each one the first time it starts, so later versions from GitHub keep them; everything here can also be set in the app, in Settings. server: your Atlas address on your tailnet (empty: the Files box shows the phone's own files). pair: an optional one-time pairing code (atlas_service.py --pair), used once on the first start. updates: an optional folder in your cloud drive, as Atlas names it, where build.ps1 also puts each build. swipeUp: an https address for the page the swipe up brings over Home. swipeLeft: the package name of the app the swipe left opens.",
+  "server": "",
+  "pair": "",
+  "updates": "",
+  "swipeUp": "",
+  "swipeLeft": ""
+}

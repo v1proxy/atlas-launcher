@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atlas launcher: your Android home screen as names on a map</title>
+<meta name="description" content="Atlas replaces your Android home screen with two boxes, Apps and Files, and a dial in the middle. No icons. Every app and file sorted by how you use it, in your colors.">
+<meta property="og:title" content="Atlas launcher">
+<meta property="og:description" content="Your Android home screen as names on a map. No icons, one dial, your colors.">
+<meta property="og:image" content="shots/home.webp">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E%3Crect x='3' y='3' width='26' height='11' fill='%23E0533F'/%3E%3Crect x='3' y='18' width='26' height='11' fill='%23B8392C'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23000' stroke='%23F3F1EC'/%3E%3C/svg%3E">
+<style>
+@font-face { font-family: "Plex"; font-weight: 300; font-display: swap; src: url(demo/fonts/IBMPlexSans-Light.woff2) format("woff2"); }
+@font-face { font-family: "Plex"; font-weight: 400; font-display: swap; src: url(demo/fonts/IBMPlexSans-Regular.woff2) format("woff2"); }
+@font-face { font-family: "Plex"; font-weight: 500 700; font-display: swap; src: url(demo/fonts/IBMPlexSans-Medium.woff2) format("woff2"); }
+@font-face { font-family: "Plex Mono"; font-weight: 400; font-display: swap; src: url(demo/fonts/IBMPlexMono-Regular.woff2) format("woff2"); }
+
+/* The launcher's own palette: black, ink, Atlas red in four tones; ivory is the same page with black and ivory swapped. */
+:root {
+  --bg: #000000; --ink: #F3F1EC; --dim: #8E9096; --line: #45474D; --raise: #161616;
+  --h: 27; --c: .17;
+  --r1: oklch(.44 calc(var(--c) * .8) var(--h)); --r2: oklch(.53 var(--c) var(--h));
+  --r3: oklch(.63 var(--c) var(--h)); --r4: oklch(.73 calc(var(--c) * .75) var(--h));
+  --t1: #ffffff; --t2: #ffffff; --t3: #121212; --t4: #121212;
+  --sans: "Plex", "IBM Plex Sans", Arial, sans-serif; --mono: "Plex Mono", "IBM Plex Mono", Consolas, monospace;
+  --wrap: 1180px; --gut: clamp(18px, 4vw, 40px);
+  color-scheme: dark;
+}
+body.ivory { --bg: #F2EBD8; --ink: #000000; --dim: #67635C; --line: #C6BDAB; --raise: #E5DBC6; color-scheme: light; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.6 var(--sans); -webkit-font-smoothing: antialiased; transition: background .25s, color .25s; }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+img { display: block; max-width: 100%; height: auto; }
+.wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 var(--gut); }
+.num { font-family: var(--mono); font-size: .86em; font-variant-numeric: tabular-nums; }
+
+/* ---- the frame: name on the left, links, the circle on the right (as in the launcher) ---- */
+header.top { border-bottom: 1px solid var(--line); }
+header.top .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
+.mark { font: 300 24px/1 var(--sans); text-decoration: none; white-space: nowrap; }
+.mark span { color: var(--dim); }
+nav.links { display: flex; gap: 22px; margin-left: auto; font-size: 15px; }
+nav.links a { text-decoration: none; color: var(--dim); }
+nav.links a:hover { color: var(--ink); }
+.circle { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--ink); background: none; cursor: pointer; padding: 0; flex: none; }
+.circle[aria-pressed="true"] { background: var(--ink); }
+@media (max-width: 720px) { nav.links { display: none; } .circle { margin-left: auto; } }
+
+/* ---- hero: what it is, on the left; the launcher itself, running, on the right ---- */
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) 392px; gap: clamp(32px, 6vw, 96px); align-items: center; padding-top: clamp(40px, 7vw, 88px); padding-bottom: clamp(48px, 7vw, 96px); }
+h1 { font: 300 clamp(44px, 6.6vw, 84px)/1.02 var(--sans); letter-spacing: -.01em; margin: 0 0 28px; max-width: 12.5ch; }
+.lede { font-size: clamp(18px, 1.6vw, 21px); line-height: 1.55; max-width: 34em; margin: 0 0 32px; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+.btn { display: inline-flex; align-items: center; height: 48px; padding: 0 22px; border: 1px solid var(--ink); border-radius: 4px; font: 500 16px var(--sans); text-decoration: none; white-space: nowrap; }
+.btn.main { background: var(--ink); color: var(--bg); }
+.btn:hover { background: var(--raise); color: var(--ink); }
+.btn.main:hover { background: var(--r3); border-color: var(--r3); color: var(--t3); }
+.small { font-size: 14px; color: var(--dim); margin: 0; max-width: 36em; }
+.phone { position: relative; height: min(848px, calc(100svh - 150px)); min-height: 560px; aspect-ratio: 392 / 848; max-width: 100%; border: 1px solid var(--line); border-radius: 36px; overflow: hidden; background: #000; margin-left: auto; }
+.phone iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.demo figcaption { font-size: 14px; color: var(--dim); margin-top: 12px; width: 100%; max-width: 392px; }
+.demo { margin: 0; justify-self: end; width: 100%; max-width: 392px; display: flex; flex-direction: column; align-items: flex-end; }
+@media (max-width: 900px) {
+  .hero .wrap { grid-template-columns: 1fr; }
+  .demo { justify-self: start; align-items: stretch; }
+  .phone { aspect-ratio: auto; width: 100%; height: min(780px, 86svh); margin: 0; }
+}
+
+/* ---- the features, as a treemap: area by how much there is to it, the launcher's own tiles ---- */
+.map { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 28px 0 34px; }
+.map h2 { margin-bottom: 16px; }
+.tm { position: relative; height: clamp(420px, 46vw, 560px); }
+.tm a { position: absolute; display: flex; flex-direction: column; justify-content: flex-start; gap: 2px; padding: 10px 12px; text-decoration: none; overflow: hidden; border: 1px solid var(--bg); transition: filter .15s; }
+.tm a:hover { filter: brightness(1.08); }
+.tm a:focus-visible { outline-offset: -4px; outline-color: var(--t3); }
+.tm b { font: 400 clamp(15px, 1.5vw, 20px)/1.2 var(--sans); }
+.tm small { font-size: 13px; line-height: 1.35; opacity: .86; max-width: 28em; }
+.tm .a1 { background: var(--r1); color: var(--t1); } .tm .a2 { background: var(--r2); color: var(--t2); }
+.tm .a3 { background: var(--r3); color: var(--t3); } .tm .a4 { background: var(--r4); color: var(--t4); }
+.tm a.tiny small { display: none; }
+@media (max-width: 600px) { .tm { height: 760px; } }
+
+/* ---- sections: words on the left, the screen on the right ---- */
+section.feat { border-bottom: 1px solid var(--line); }
+section.feat > .wrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: clamp(28px, 6vw, 96px); padding-top: clamp(48px, 6vw, 80px); padding-bottom: clamp(48px, 6vw, 80px); align-items: start; }
+h2 { font: 300 clamp(30px, 3.4vw, 44px)/1.1 var(--sans); margin: 0 0 20px; letter-spacing: -.005em; }
+h3 { font: 500 17px/1.4 var(--sans); margin: 28px 0 6px; }
+.copy p { max-width: 36em; margin: 0 0 16px; }
+.copy ul { margin: 0 0 16px; padding-left: 1.1em; max-width: 36em; }
+.copy li { margin-bottom: 8px; }
+.copy li::marker { color: var(--dim); }
+.shot { margin: 0; }
+.shot img { border: 1px solid var(--line); border-radius: 22px; }
+.shot figcaption { font-size: 14px; color: var(--dim); margin-top: 10px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+section.feat.wide > .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 560px); }
+@media (max-width: 820px) { section.feat > .wrap, section.feat.wide > .wrap { grid-template-columns: 1fr; } .shot { max-width: 320px; } .pair { max-width: 520px; } }
+
+/* ---- make it yours: the same Home in six looks, then every option ---- */
+.looks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; margin: 8px 0 40px; }
+.looks figure { margin: 0; }
+.looks img { border: 1px solid var(--line); border-radius: 16px; }
+.looks figcaption { font-size: 14px; margin-top: 8px; }
+.looks figcaption span { display: block; color: var(--dim); font-size: 13px; }
+@media (max-width: 900px) { .looks { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); border-top: 1px solid var(--line); }
+.opts div { padding: 20px 24px 22px 0; border-bottom: 1px solid var(--line); }
+.opts dt { font-weight: 500; margin-bottom: 4px; }
+.opts dd { margin: 0; color: var(--dim); max-width: 32em; font-size: 16px; }
+.opts .where { display: block; margin-top: 6px; font-size: 13px; }
+
+/* ---- install: a real sequence, so it is numbered ---- */
+ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; max-width: 40em; }
+ol.steps li { counter-increment: s; display: grid; grid-template-columns: 44px minmax(0, 1fr); padding: 16px 0; border-top: 1px solid var(--line); }
+ol.steps li::before { content: counter(s); font: 300 26px/1.1 var(--sans); color: var(--dim); }
+ol.steps b { font-weight: 500; }
+table.perm { border-collapse: collapse; width: 100%; max-width: 44em; font-size: 15px; margin: 8px 0 18px; }
+table.perm th, table.perm td { text-align: left; vertical-align: top; padding: 10px 14px 10px 0; border-top: 1px solid var(--line); }
+table.perm th { font-weight: 500; white-space: nowrap; }
+table.perm td { color: var(--dim); }
+
+footer { padding: 36px 0 56px; color: var(--dim); font-size: 14px; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 28px; }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="mark" href="#">Atlas <span>launcher</span></a>
+  <nav class="links" aria-label="On this page"><a href="#features">Features</a><a href="#yours">Make it yours</a><a href="#privacy">Privacy</a><a href="#install">Install</a><a href="https://github.com/v1proxy/atlas-launcher">GitHub</a></nav>
+  <button type="button" class="circle" id="tone" aria-pressed="false" aria-label="Ivory page" title="Black or ivory, as in the launcher"></button>
+</div></header>
+
+<main>
+<section class="hero"><div class="wrap">
+  <div>
+    <h1>Your phone, as names on a map.</h1>
+    <p class="lede">Atlas replaces your Android home screen with two boxes, Apps and Files, and a circle between them. No icons anywhere: every app and file is a name, placed and sized by how you use it, in colors you pick.</p>
+    <div class="cta">
+      <a class="btn main" id="dl" href="https://github.com/v1proxy/atlas-launcher/releases/latest/download/atlas-launcher.apk">Download for Android</a>
+      <a class="btn" href="https://github.com/v1proxy/atlas-launcher">Source on GitHub</a>
+    </div>
+    <p class="small"><span id="ver">The latest version</span>, for Android 11 or later. Free and open source under the MIT license. It updates itself from GitHub.</p>
+  </div>
+  <figure class="demo">
+    <div class="phone"><iframe src="demo/index.html" title="Atlas launcher, running in this page" loading="eager"></iframe></div>
+    <figcaption>The launcher itself, running here with made-up apps and files. Tap the circle, the boxes, or the circle beside the search.</figcaption>
+  </figure>
+</div></section>
+
+<section class="map" id="features"><div class="wrap">
+  <h2>Everything in it</h2>
+  <div class="tm" id="tm" role="list"></div>
+</div></section>
+
+<section class="feat" id="home"><div class="wrap">
+  <div class="copy">
+    <h2>Two boxes and a circle</h2>
+    <p>Home is a frame with a search on top, then the screen split in two: <b>Apps</b> and <b>Files</b>. A black band runs between them with a circle on it. That is the whole home screen, and it never fills up.</p>
+    <p>Tap a box to open its map. Tap the name on the left, from anywhere, to come back. Swipe right anywhere to go back one step, as with the phone's own gesture.</p>
+    <p>The empty circle beside the search opens Settings. Hold it to swap black and ivory.</p>
+  </div>
+  <figure class="shot"><img src="shots/home.webp" width="412" height="892" alt="Atlas home screen: a search bar, a red Apps box with 49 apps, a darker Files box with 134 files, and a circle with a cross between them" loading="lazy"></figure>
+</div></section>
+
+<section class="feat" id="dial"><div class="wrap">
+  <div class="copy">
+    <h2>The dial</h2>
+    <p>Tap the circle and your pinned names swing out of it onto three rings while the cross spins: apps toward the Apps box, files and folders toward the Files box. What you use most sits nearest the circle, in the middle of its ring.</p>
+    <ul>
+      <li><b>Tap a name</b> to open it. Tap the circle again and the names go back in, the cross spinning the other way.</li>
+      <li><b>Hold the circle</b> to take names off: they turn gray, one tap turns a name red, a second tap removes it.</li>
+      <li><b>Tap the circle twice</b> quickly for the camera, ready for a photo.</li>
+      <li>Up to ten apps and ten files. Add any of them with a long press on it, anywhere in the launcher.</li>
+    </ul>
+    <p>Apps are ordered by time in front over the last 30 days, from Android's usage data. Files are ordered by the time you spend with them after opening them from the dial, recent weeks counting most.</p>
+  </div>
+  <figure class="shot"><img src="shots/dial.webp" width="412" height="892" alt="The dial open: app names on three rings above the circle, file names on three rings below it" loading="lazy"></figure>
+</div></section>
+
+<section class="feat wide" id="apps"><div class="wrap">
+  <div class="copy">
+    <h2>Every app, as a map</h2>
+    <p>The Apps box opens a map of every app on the phone. The apps you live in are the big tiles; the ones you stopped using fade toward the dark tones and, after two months, move to Superseded. New apps wait in Working until they find their place.</p>
+    <ul>
+      <li><b>Treemap, Tree or List.</b> Pinch with two fingers to zoom into the treemap; tap a group's name to fill the screen with it.</li>
+      <li><b>Sized by Use, Opens, or Every app</b> the same size.</li>
+      <li><b>Your categories.</b> Apps are placed by rules you can change: known package names, the category an app declares, keywords in its name. Hold an app and drag it onto a category to move it; your move always wins.</li>
+      <li>Add or remove categories in the List view, with <b>+</b> at the bottom and <b>−</b> beside each.</li>
+    </ul>
+  </div>
+  <div class="pair">
+    <figure class="shot"><img src="shots/apps.webp" width="412" height="892" alt="The Apps treemap: Current apps in categories, the most used apps as the largest tiles" loading="lazy"></figure>
+    <figure class="shot"><img src="shots/apps-list.webp" width="412" height="892" alt="The Apps list view, with categories and the time spent in each app" loading="lazy"></figure>
+  </div>
+</div></section>
+
+<section class="feat" id="files"><div class="wrap">
+  <div class="copy">
+    <h2>Your files, where they are</h2>
+    <p>The Files box maps the files on your phone: each folder a tile sized by what it holds, lighter when something in it changed recently. Tap a folder to go in, a file to open it in its own app. Hold either for <b>Add to dial</b>, <b>Share</b> and <b>Open its folder</b>.</p>
+    <p>Android asks once for All files access. The launcher reads your storage on the phone, leaves out other apps' private data and hidden folders, and sends nothing anywhere.</p>
+    <h3>Or your own Atlas server</h3>
+    <p>If you run <a href="https://github.com/v1proxy/Atlas">Atlas</a> at home, connect it in Settings, Files, and the Files box shows every folder on your computers and cloud drives instead, with previews of photos, PDFs, 3D models and Office files.</p>
+  </div>
+  <figure class="shot"><img src="shots/files.webp" width="412" height="892" alt="The Files treemap of the phone: DCIM, Movies, Podcasts, Music and Download as tiles sized by what they hold" loading="lazy"></figure>
+</div></section>
+
+<section class="feat" id="search"><div class="wrap">
+  <div class="copy">
+    <h2>One search for everything</h2>
+    <p>Type into the search on Home and the results come in sections: the apps that match, the people in your contacts, the files, and Google.</p>
+    <ul>
+      <li><b>People</b> come with the apps that reach them listed under the name: Phone calls at once, Messages starts a text, and WhatsApp, Signal or Telegram offer Message, Call and Video call.</li>
+      <li><b>Google</b> suggests as you type, and Enter searches it when no app matches. While a contact matches, nothing goes to Google.</li>
+      <li><b>Voice:</b> tap the thin mic at the end of the empty search and speak. The words fill the search as you say them; nothing opens by itself.</li>
+    </ul>
+  </div>
+  <figure class="shot"><img src="shots/search.webp" width="412" height="892" alt="Search results for gra: an app, a contact with the apps that reach her, a file, and Google" loading="lazy"></figure>
+</div></section>
+
+<section class="feat wide" id="swipes"><div class="wrap">
+  <div class="copy">
+    <h2>Three swipes from Home</h2>
+    <ul>
+      <li><b>Right: your calendar.</b> Every calendar on the phone, personal and work, in one place, the way Outlook shows all its accounts together. Agenda, Day, 3 days or Month; Join for Teams, Zoom, Meet and Webex; Accept, Tentative or Decline; new events in a tap.</li>
+      <li><b>Left: an app you choose.</b> Straight from Home into it, with Android's own animation.</li>
+      <li><b>Up: a web page you choose,</b> over Home, following your finger. A dashboard, a to-do list, your home's controls. Sign in once inside it; a pull down puts it away.</li>
+    </ul>
+  </div>
+  <div class="pair">
+    <figure class="shot"><img src="shots/calendar.webp" width="412" height="892" alt="The calendar after a swipe right: today's agenda with a week strip on top" loading="lazy"></figure>
+    <figure class="shot"><img src="shots/settings-swipes.webp" width="412" height="892" alt="Settings, Swipes: the address for the swipe up and the app for the swipe left" loading="lazy"></figure>
+  </div>
+</div></section>
+
+<section class="feat" id="yours"><div class="wrap" style="display:block">
+  <h2>Make it yours</h2>
+  <div class="copy"><p>The same home screen, six ways. Every option below is in Settings, the circle beside the search, and takes effect as you touch it.</p></div>
+  <div class="looks">
+    <figure><img src="shots/home.webp" width="412" height="892" alt="Home in Atlas red" loading="lazy"><figcaption>One color<span>Atlas red, the default</span></figcaption></figure>
+    <figure><img src="shots/solid-green.webp" width="412" height="892" alt="Home in green" loading="lazy"><figcaption>One color<span>any hue on the wheel</span></figcaption></figure>
+    <figure><img src="shots/gradient.webp" width="412" height="892" alt="Home in a blue to violet gradient" loading="lazy"><figcaption>Gradient<span>two colors, top to bottom</span></figcaption></figure>
+    <figure><img src="shots/sun.webp" width="412" height="892" alt="Home in Sun mode before sunset: blue above, orange toward the horizon" loading="lazy"><figcaption>Sun, before sunset<span>the sky where you are</span></figcaption></figure>
+    <figure><img src="shots/sun-dusk.webp" width="412" height="892" alt="Home in Sun mode at dusk: navy and violet" loading="lazy"><figcaption>Sun, at dusk<span>changing all day</span></figcaption></figure>
+    <figure><img src="shots/ivory.webp" width="412" height="892" alt="Home in ivory: the background ivory, the lines and text black" loading="lazy"><figcaption>Ivory<span>hold the Settings circle</span></figcaption></figure>
+  </div>
+  <dl class="opts">
+    <div><dt>One color</dt><dd>A color wheel: hue around the circle, strength from gray in the middle to full at the edge. The color runs through every box, tile and map, the Files map included. <b>Back to red</b> resets it.<span class="where">Settings, Appearance</span></dd></div>
+    <div><dt>Gradient</dt><dd>Two handles on the wheel. Each tile and dot takes the color of where it sits on the screen, top to bottom.<span class="where">Settings, Appearance</span></dd></div>
+    <div><dt>Sun</dt><dd>The colors follow the sky where you are, from overhead at the top to the horizon at the bottom: black at night, navy and pink at dawn, gold, the blue of the day, warmer toward evening. Worked out from the clock and the sun's height, so it follows the seasons and your travels. Settings shows today's sky hour by hour, with sunrise and sunset.<span class="where">Settings, Appearance; uses your approximate location, kept on the phone</span></dd></div>
+    <div><dt>Black or ivory</dt><dd>Hold the circle beside the search. The background turns ivory and the text, lines and circle turn black, Android's bars included. Hold again to go back.<span class="where">The Settings circle, held</span></dd></div>
+    <div><dt>Layout</dt><dd>Apps on top or Files on top.<span class="where">Settings, Layout</span></dd></div>
+    <div><dt>The dial</dt><dd>Up to ten apps and ten files or folders. Add from any long press; take off by holding the circle. The order follows your use.<span class="where">Any long press; hold the circle</span></dd></div>
+    <div><dt>Categories</dt><dd>Your own categories for apps, numbered as you like. Add one at the bottom of the List view, take one out with − and Sure?, move apps by dragging them.<span class="where">Apps, List view</span></dd></div>
+    <div><dt>How apps are placed</dt><dd>A rules file decides where apps land: package names, the category the app declares, apps that came with the phone, keywords. Your own moves always come first.<span class="where">rules.json, for your own build</span></dd></div>
+    <div><dt>Map views</dt><dd>Treemap, Tree or List for Apps; Treemap or List for Files. Apps sized by Use, Opens, or all the same. Each choice is remembered.<span class="where">The switches above each map</span></dd></div>
+    <div><dt>Swipe up</dt><dd>Any web page, over Home: type its address, or Nothing.<span class="where">Settings, Swipes</span></dd></div>
+    <div><dt>Swipe left</dt><dd>Any app on the phone, or Nothing.<span class="where">Settings, Swipes</span></dd></div>
+    <div><dt>Calendars</dt><dd>Show or hide each calendar, give it a color, show declined events, turn on a calendar the phone keeps off.<span class="where">Calendar, Calendars</span></dd></div>
+    <div><dt>Files</dt><dd>The files on this phone, or your own Atlas server with its address and a pairing code.<span class="where">Settings, Files</span></dd></div>
+    <div><dt>Home screen and Quit</dt><dd>Make Atlas the Home screen, or hand the phone back to its own launcher with Quit. Atlas keeps everything you set; open it from your apps to come back.<span class="where">Settings, Home screen and Quit</span></dd></div>
+  </dl>
+</div></section>
+
+<section class="feat" id="privacy"><div class="wrap" style="display:block">
+  <div class="copy">
+    <h2>What it reads, and where it goes</h2>
+    <p>The launcher's own page is built into the app and never goes on the network. Apps, files, contacts and calendars are read on the phone and stay there. Android asks for each permission the first time you use what needs it, not at install.</p>
+  </div>
+  <table class="perm">
+    <tr><th>Usage access</th><td>To size apps by use and order the dial. Optional: without it, apps are sized by how often you open them from Atlas.</td></tr>
+    <tr><th>All files access</th><td>To map the files on the phone, when you first open Files without an Atlas server.</td></tr>
+    <tr><th>Contacts and calls</th><td>To find people in the search, and to call from it.</td></tr>
+    <tr><th>Calendars</th><td>To show every calendar on the right swipe, add events and answer invitations; each account's own app syncs them.</td></tr>
+    <tr><th>Microphone</th><td>For the mic in the search. Android's speech service listens while the mic is on.</td></tr>
+    <tr><th>Approximate location</th><td>For Sun mode only, about 2 km, kept on the phone.</td></tr>
+    <tr><th>Install updates</th><td>To install new versions from GitHub when you tap Update. Android installs only versions signed with the same key.</td></tr>
+  </table>
+  <div class="copy"><p>What does go out: what you type into Google's suggestions (left out while it matches a contact), the page you choose for the swipe up, the update check against GitHub, and your own Atlas server when you connect one.</p></div>
+</div></section>
+
+<section class="feat" id="install"><div class="wrap" style="display:block">
+  <h2>Install</h2>
+  <ol class="steps">
+    <li><span><b>Download the app</b> on your phone: <a href="https://github.com/v1proxy/atlas-launcher/releases/latest/download/atlas-launcher.apk">atlas-launcher.apk</a> from the latest release.</span></li>
+    <li><span><b>Open it.</b> The first time, Android asks to let your browser install apps: allow it, then tap Install.</span></li>
+    <li><span><b>Open Atlas</b> and accept <b>Make Atlas the Home screen</b>. Your phone's own launcher stays installed; Settings, Quit goes back to it.</span></li>
+    <li><span><b>Updates</b> come from this project's GitHub releases: Settings, Version, <b>Check for an update</b>, then <b>Update</b>.</span></li>
+  </ol>
+  <div class="copy" style="margin-top:24px">
+    <p class="small">Android 11 or later. Some Xiaomi, Redmi and POCO phones switch gesture navigation off while a launcher other than their own is the Home screen. Building it yourself: see the <a href="https://github.com/v1proxy/atlas-launcher#build">README</a>.</p>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <span>Atlas launcher by Vittorio Netti</span>
+  <a href="https://github.com/v1proxy/atlas-launcher">Source and releases</a>
+  <a href="https://github.com/v1proxy/atlas-launcher/blob/main/LICENSE">MIT license</a>
+  <span>Set in IBM Plex, under the SIL Open Font License</span>
+</div></footer>
+
+<script>
+"use strict";
+// The circle top right: black or ivory, as the circle beside the launcher's search does when you hold it.
+(function tone() {
+  const b = document.getElementById("tone");
+  let iv = false; try { iv = localStorage.getItem("atlas-page-ivory") === "1"; } catch (e) {}
+  const set = on => { document.body.classList.toggle("ivory", on); b.setAttribute("aria-pressed", String(on)); };
+  set(iv);
+  b.onclick = () => { iv = !iv; set(iv); try { localStorage.setItem("atlas-page-ivory", iv ? "1" : "0"); } catch (e) {} };
+})();
+
+// The latest release's version, from GitHub.
+fetch("https://api.github.com/repos/v1proxy/atlas-launcher/releases/latest")
+  .then(r => r.ok ? r.json() : null).then(j => { if (j && j.tag_name) document.getElementById("ver").textContent = "Version " + j.tag_name.replace(/^v/, ""); })
+  .catch(() => {});
+
+// The features as a treemap, laid out the way the launcher lays out apps (squarified), each tile a link to its section.
+(function features() {
+  const T = [
+    ["The dial", "Your pinned apps and files on three rings, the most used nearest.", "#dial", 12, 4],
+    ["Apps, as a map", "Treemap, Tree or List, sized by use, in your categories.", "#apps", 11, 3],
+    ["Make it yours", "One color, a gradient, the sky, black or ivory, your layout.", "#yours", 10, 4],
+    ["Files", "The phone's files as a map, or your own Atlas server.", "#files", 8, 3],
+    ["Search", "Apps, people, files and Google, in one place.", "#search", 7, 2],
+    ["Calendar", "Swipe right for every calendar on the phone.", "#swipes", 6, 3],
+    ["Sun", "Colors that follow the sky where you are.", "#yours", 5, 4],
+    ["Two boxes and a circle", "A home screen that never fills up.", "#home", 5, 2],
+    ["Swipes", "Left for an app, up for a web page.", "#swipes", 4, 3],
+    ["Voice", "Speak into the search.", "#search", 3, 2],
+    ["Privacy", "Read on the phone, sent nowhere.", "#privacy", 3, 1],
+    ["Ivory", "Hold the circle.", "#yours", 2.5, 4],
+    ["Updates", "From GitHub, in a tap.", "#install", 2, 1],
+    ["Camera", "Two taps on the circle.", "#dial", 2, 2],
+  ];
+  const box = document.getElementById("tm");
+  const squarify = (vals, x, y, w, h) => {
+    const out = new Array(vals.length), total = vals.reduce((a, b) => a + b, 0), A = vals.map(v => v * w * h / total);
+    let i = 0, row = [];
+    const worst = (r, s) => { const t = r.reduce((a, b) => a + b, 0), mx = Math.max(...r), mn = Math.min(...r); return Math.max(s * s * mx / (t * t), (t * t) / (s * s * mn)); };
+    const place = () => {
+      const t = row.reduce((a, k) => a + A[k], 0);
+      if (w >= h) { const cw = t / h; let yy = y; for (const k of row) { const hh = A[k] / cw; out[k] = { x, y: yy, w: cw, h: hh }; yy += hh; } x += cw; w -= cw; }
+      else { const rh = t / w; let xx = x; for (const k of row) { const ww = A[k] / rh; out[k] = { x: xx, y, w: ww, h: rh }; xx += ww; } y += rh; h -= rh; }
+      row = [];
+    };
+    while (i < A.length) { const s = Math.min(w, h), cur = row.map(k => A[k]); if (!row.length || worst(cur.concat(A[i]), s) <= worst(cur, s)) { row.push(i); i++; } else place(); }
+    if (row.length) place();
+    return out;
+  };
+  const draw = () => {
+    const W = box.clientWidth, H = box.clientHeight;
+    box.innerHTML = "";
+    squarify(T.map(t => t[3]), 0, 0, W, H).forEach((q, i) => {
+      const [name, line, href, , tone] = T[i], a = document.createElement("a");
+      a.href = href; a.className = "a" + tone + (q.w < 150 || q.h < 70 ? " tiny" : ""); a.setAttribute("role", "listitem");
+      Object.assign(a.style, { left: q.x + "px", top: q.y + "px", width: q.w + "px", height: q.h + "px" });
+      a.innerHTML = `<b>${name}</b><small>${line}</small>`;
+      a.title = line;
+      box.appendChild(a);
+    });
+  };
+  draw();
+  let t = 0; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(draw, 100); });
+})();
+</script>
+</body>
+</html>
