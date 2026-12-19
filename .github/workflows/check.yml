@@ -1,0 +1,32 @@
+# Compiles the app and runs the page's tests on every push. It builds without a signing key, so nothing it makes can be
+# installed over a real Atlas launcher: releases are built and signed on the PC (build.ps1 -Public).
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: android-actions/setup-android@v3
+      - name: Build (unsigned, public settings)
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew --no-daemon assembleRelease -PatlasPublic=true
+      - uses: actions/upload-artifact@v4
+        with: { name: unsigned-apk, path: android/app/build/outputs/apk/release/*.apk, retention-days: 7 }
+  page:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install playwright pillow && python -m playwright install --with-deps chromium
+      - run: python test/preview.py
+      - run: python test/phone_files.py
